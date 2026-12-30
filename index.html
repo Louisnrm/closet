@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Closet — Simulation v6</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0e1013; --bg2:#14171c; --surface:#1a1e25; --surface2:#22272f;
+    --line:#2b313b; --text:#f2f3f5; --muted:#a7adb8; --faint:#7c8492;
+    --accent:#c8f169; --accent-ink:#162006; --violet:#9d8cff; --amber:#ffb454; --red:#ff7a7a;
+    --radius:18px;
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select,textarea{font:inherit}
+  button{min-height:40px;cursor:pointer}
+  a{color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px 64px}
+
+  /* Hero */
+  .hero{padding:28px 0 8px}
+  .sim-badge{display:inline-flex;align-items:center;gap:8px;background:#1d2413;color:var(--accent);
+    border:1px solid #35451c;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:800}
+  .sim-badge i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:block}
+  h1{font-family:Archivo,sans-serif;font-size:clamp(32px,7.5vw,58px);line-height:1.02;letter-spacing:-.02em;
+    margin:16px 0 12px;font-weight:900;max-width:14ch}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{color:var(--muted);font-size:16.5px;line-height:1.55;margin:0;max-width:56ch}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:15px;
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+  .btn:active{transform:scale(.98)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat b{font-family:Archivo,sans-serif;font-size:26px;display:block;line-height:1}
+  .stat span{color:var(--muted);font-size:12.5px;font-weight:700}
+
+  /* Tabs */
+  .tabs{position:sticky;top:0;z-index:20;background:rgba(14,16,19,.92);backdrop-filter:blur(10px);
+    margin:22px -16px 0;padding:10px 16px;border-bottom:1px solid var(--line);
+    display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .tab{background:transparent;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:9px 6px;font-weight:800;font-size:13.5px;min-height:40px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--text);color:#111;border-color:var(--text)}
+
+  section{padding-top:26px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-family:Archivo,sans-serif;font-size:26px;letter-spacing:-.01em;margin:0}
+  .sec-head p{color:var(--muted);margin:5px 0 0;font-size:14.5px;line-height:1.5;max-width:58ch}
+  .hidden{display:none!important}
+
+  /* Add form */
+  .add-card{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:18px}
+  .add-grid{display:grid;grid-template-columns:150px 1fr;gap:16px}
+  @media(max-width:560px){.add-grid{grid-template-columns:1fr}}
+  .photo-drop{border:1.5px dashed #3d4654;border-radius:16px;min-height:168px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;color:var(--muted);
+    background:var(--surface);cursor:pointer;overflow:hidden;position:relative}
+  .photo-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .photo-drop svg{width:34px;height:34px}
+  .photo-drop b{color:var(--text);font-size:14.5px}
+  .photo-drop span{font-size:12.5px;line-height:1.4}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.fields{grid-template-columns:1fr 1fr}}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  label{font-size:12.5px;font-weight:800;color:var(--muted)}
+  input[type="text"],input[type="number"],select,textarea{
+    background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:12px;
+    padding:11px 12px;min-height:44px;width:100%;font-size:15px}
+  textarea{min-height:84px;resize:vertical;line-height:1.5}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .hint{font-size:13px;color:var(--faint);line-height:1.5;margin:10px 0 0}
+
+  /* Filters + wardrobe */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:8px 13px;font-size:13.5px;font-weight:800;min-height:38px}
+  .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+  @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+  .piece{background:var(--bg2);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+  .piece-visual{aspect-ratio:4/3.4;display:grid;place-items:center;position:relative;
+    background:radial-gradient(120% 120% at 50% 0%,#262c36 0%,#171b21 70%)}
+  .piece-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .piece-visual svg{width:58%;height:58%}
+  .piece-cat{position:absolute;top:9px;left:9px;background:rgba(10,11,13,.72);color:#fff;
+    font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;text-transform:capitalize}
+  .piece-body{padding:12px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .piece-body h3{margin:0;font-size:15px;line-height:1.3}
+  .meta{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;font-weight:700;flex-wrap:wrap}
+  .dot{width:13px;height:13px;border-radius:50%;border:1.5px solid #454e5c;display:inline-block;flex:0 0 auto}
+  .tag{background:var(--surface2);border-radius:999px;padding:3px 8px;font-size:11.5px;color:var(--muted);font-weight:800}
+  .piece-actions{display:flex;gap:7px;margin-top:auto;padding-top:4px}
+  .piece-actions button{flex:1;border-radius:11px;font-size:13px;font-weight:800;padding:9px 6px;min-height:40px}
+  .sell-btn{background:#0f2e33;color:#7fe3e0;border:1px solid #1c4a52}
+  .del-btn{background:transparent;color:var(--faint);border:1px solid var(--line);flex:0 0 42px!important;font-size:15px!important}
+  .empty{border:1.5px dashed var(--line);border-radius:18px;padding:28px 18px;text-align:center;color:var(--muted);line-height:1.55}
+
+  /* Outfits */
+  .outfit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:12px}
+  .outfit{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px}
+  .outfit-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .outfit h3{margin:0;font-family:Archivo,sans-serif;font-size:19px}
+  .outfit .vibe{color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}
+  .score{background:#1d2413;color:var(--accent);border:1px solid #35451c;font-weight:900;
+    border-radius:12px;padding:7px 10px;font-size:14px;white-space:nowrap}
+  .score small{display:block;font-size:10px;font-weight:800;color:#9db873;text-align:center}
+  .outfit-pieces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  .mini{background:var(--surface);border-radius:13px;padding:9px 5px 7px;text-align:center;position:relative;overflow:hidden}
+  .mini svg{width:38px;height:38px}
+  .mini img{width:100%;height:44px;object-fit:cover;border-radius:8px;display:block}
+  .mini span{display:block;font-size:10.5px;font-weight:800;color:var(--muted);line-height:1.25;margin-top:5px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .outfit ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .outfit .btn{width:100%;margin-top:14px}
+
+  /* Shopping */
+  .shop-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:12px}
+  .shop{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:9px}
+  .shop-top{display:flex;gap:12px;align-items:center}
+  .shop-icon{width:54px;height:54px;flex:0 0 auto;background:var(--surface);border-radius:15px;display:grid;place-items:center}
+  .shop-icon svg{width:34px;height:34px}
+  .shop h3{margin:0;font-size:16.5px;line-height:1.3}
+  .prio{font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px}
+  .prio-haute{background:#3a2410;color:var(--amber)}
+  .prio-moyenne{background:#241f3d;color:var(--violet)}
+  .shop p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+  .shop-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:4px}
+  .price{font-family:Archivo,sans-serif;font-weight:800;font-size:15px}
+  .unlock{font-size:12.5px;color:var(--accent);font-weight:800;text-align:right}
+
+  /* Vinted sheet */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(5,6,8,.72);z-index:50;display:none;
+    align-items:flex-end;justify-content:center}
+  .sheet-backdrop.open{display:flex}
+  .sheet{background:var(--bg2);width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;
+    border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;
+    padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media(min-width:640px){.sheet-backdrop{align-items:center;padding:20px}.sheet{border-radius:24px;border-bottom:1px solid var(--line)}}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .sheet h2{font-size:22px}
+  .close-x{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:12px;
+    width:42px;height:42px;font-size:18px;flex:0 0 auto}
+  .vinted-note{background:#0f2e33;border:1px solid #1c4a52;color:#bfeef0;border-radius:14px;
+    padding:12px 14px;font-size:13.5px;line-height:1.55;margin:14px 0}
+  .copy-block{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px}
+  .copy-block .cb-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px}
+  .copy-block .cb-head b{font-size:12.5px;color:var(--muted)}
+  .copy-btn{background:var(--text);color:#111;border:0;border-radius:10px;padding:8px 13px;font-weight:800;font-size:13px;min-height:38px}
+  .copy-block p{margin:0;line-height:1.55;font-size:15px;white-space:pre-wrap;word-break:break-word}
+  .big-price{font-family:Archivo,sans-serif;font-size:30px;font-weight:900}
+  .price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .price-row input{width:110px}
+
+  /* Tendances */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media(max-width:820px){.two-col{grid-template-columns:1fr}}
+  .note-card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin-bottom:10px}
+  .note-card p{margin:0;line-height:1.55;font-size:15px}
+  .note-card .meta{margin-top:8px}
+  .actu-card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:10px}
+  .actu-card time{font-size:12px;font-weight:900;color:var(--accent)}
+  .actu-card h3{margin:6px 0 6px;font-size:17px;line-height:1.35}
+  .actu-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .actu-card .apply{margin-top:10px;font-size:13px;color:var(--text);background:var(--surface);
+    border-radius:11px;padding:9px 11px;line-height:1.5}
+  .actu-card .apply b{color:var(--accent)}
+
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px);background:var(--text);color:#111;font-weight:800;font-size:14.5px;
+    padding:13px 18px;border-radius:14px;z-index:80;transition:transform .25s ease;max-width:calc(100vw - 32px);
+    text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  .toast.show{transform:translate(-50%,0)}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:13px;line-height:1.6}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+  /* ===== v2 : thèmes de couleurs + rendu girly + onglets en bas ===== */
+  :root{
+    --radius:22px; --shadow:0 18px 45px rgba(190,80,130,.16);
+    --nav:rgba(255,248,251,.88); --badge-bg:#ffe4ef; --badge-line:#ffc2da;
+    --soft:#fff0f6; --soft-line:#ffd3e4; --soft-text:#a63d68;
+    --piece1:#fff5f9; --piece2:#ffe3ef; --cat-bg:rgba(90,25,55,.72);
+    --sell-bg:#e7fbf7; --sell-text:#087f73; --sell-line:#b8eee4;
+    --hero1:#fff7fa; --hero2:#ffe0ec; --hero3:#f3e8ff; --blob:#ffb7d1; --blob2:#d9c2ff;
+    --on-accent:#fff; --input-bg:#fff;
+  }
+  html[data-theme="bordeaux-blanc"]{
+    --bg:#fff7fa; --bg2:#ffffff; --surface:#fff0f6; --surface2:#ffe4ef;
+    --line:#f3cbdc; --text:#3d1830; --muted:#7c5268; --faint:#a67b90;
+    --accent:#e7548c; --accent-ink:#ffffff; --violet:#9b6dd6; --amber:#d9821e; --red:#d6455b;
+  }
+  html[data-theme="pastel"]{
+    --bg:#fdfaff; --bg2:#ffffff; --surface:#f6efff; --surface2:#e9f7ff;
+    --line:#e2d4f5; --text:#352b52; --muted:#6f6391; --faint:#978bb5;
+    --accent:#8b6fe8; --accent-ink:#ffffff; --violet:#e77bb0; --amber:#d9821e; --red:#d6455b;
+    --nav:rgba(253,250,255,.9); --badge-bg:#efe7ff; --badge-line:#d9c8ff;
+    --soft:#f6efff; --soft-line:#e2d4f5; --soft-text:#6247b8;
+    --piece1:#fbf7ff; --piece2:#e9f7ff; --cat-bg:rgba(53,43,82,.72);
+    --hero1:#ffffff; --hero2:#efe4ff; --hero3:#dff3ff; --blob:#ffc7e3; --blob2:#bfe3ff;
+    --shadow:0 18px 45px rgba(139,111,232,.18);
+  }
+  html[data-theme="beige"]{
+    --bg:#faf6ef; --bg2:#fffdf8; --surface:#f4ecdd; --surface2:#eadfc9;
+    --line:#e3d3b8; --text:#3d2f22; --muted:#7a6750; --faint:#a08a6e;
+    --accent:#b07a45; --accent-ink:#ffffff; --violet:#9b7b9e; --amber:#c46a1b; --red:#c14b4b;
+    --nav:rgba(255,253,248,.9); --badge-bg:#f4e8d2; --badge-line:#e3cfab;
+    --soft:#f8f1e3; --soft-line:#e8d9bd; --soft-text:#8a5a2b;
+    --piece1:#fffaf0; --piece2:#f1e4cb; --cat-bg:rgba(61,47,34,.74);
+    --sell-bg:#eef6e9; --sell-text:#4d7c3a; --sell-line:#cfe3c2;
+    --hero1:#fffdf8; --hero2:#f4e8d2; --hero3:#f7e3d3; --blob:#ecc9a3; --blob2:#e8b4a0;
+    --shadow:0 18px 45px rgba(176,122,69,.18);
+  }
+  html[data-theme="noir"]{
+    --bg:#12101c; --bg2:#1b1830; --surface:#241f42; --surface2:#2e2756;
+    --line:#3a3270; --text:#f6f1ff; --muted:#c3b8e8; --faint:#9a8cc7;
+    --accent:#c084fc; --accent-ink:#2a1450; --violet:#f472b6; --amber:#fbbf24; --red:#fb7185;
+    --nav:rgba(24,20,44,.9); --badge-bg:#2e2756; --badge-line:#4c3f96;
+    --soft:#241f42; --soft-line:#3a3270; --soft-text:#e9d5ff;
+    --piece1:#2e2756; --piece2:#1b1830; --cat-bg:rgba(10,8,24,.76);
+    --sell-bg:#12333a; --sell-text:#7fe3e0; --sell-line:#1c4a52;
+    --hero1:#1b1830; --hero2:#35206b; --hero3:#5b21b6; --blob:#7c3aed; --blob2:#db2777;
+    --shadow:0 18px 45px rgba(0,0,0,.42); --input-bg:#17142a; --on-accent:#2a1450;
+  }
+  html[data-theme="ciel"]{
+    --bg:#f4fbff; --bg2:#ffffff; --surface:#e8f5ff; --surface2:#d8efff;
+    --line:#c4e2f5; --text:#17344d; --muted:#52748f; --faint:#7d9db4;
+    --accent:#2f8fd0; --accent-ink:#ffffff; --violet:#e77bb0; --amber:#d9821e; --red:#d6455b;
+    --nav:rgba(244,251,255,.9); --badge-bg:#e0f2ff; --badge-line:#b9def7;
+    --soft:#eef8ff; --soft-line:#cfe9fa; --soft-text:#1f6da3;
+    --piece1:#ffffff; --piece2:#dff2ff; --cat-bg:rgba(23,52,77,.74);
+    --hero1:#ffffff; --hero2:#dff2ff; --hero3:#ffe4f1; --blob:#a5dcff; --blob2:#ffc7e3;
+    --shadow:0 18px 45px rgba(47,143,208,.18);
+  }
+  body{background:
+    radial-gradient(560px 380px at 88% -60px,var(--blob) 0%,transparent 62%),
+    radial-gradient(520px 360px at -80px 320px,var(--blob2) 0%,transparent 60%),
+    var(--bg);
+    background-attachment:fixed;
+    padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .wrap{padding-bottom:28px}
+  .hero{margin-top:16px;padding:26px 20px 20px;border:1px solid var(--line);border-radius:30px;
+    background:linear-gradient(135deg,var(--hero1),var(--hero2) 58%,var(--hero3));
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero::after{content:"✦  ♡  ✦";position:absolute;right:18px;top:16px;color:var(--accent);
+    opacity:.55;font-size:18px;letter-spacing:6px;pointer-events:none}
+  .sim-badge{background:var(--badge-bg);color:var(--soft-text);border-color:var(--badge-line)}
+  h1{font-family:"DM Serif Display",Archivo,serif;font-weight:400;letter-spacing:0}
+  h1 em{color:var(--accent);font-style:italic}
+  h2{font-family:"DM Serif Display",Archivo,serif;font-weight:400;font-size:30px}
+  .btn{border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.10)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--violet));color:var(--on-accent)}
+  .stat,.add-card,.piece,.outfit,.shop,.note-card,.actu-card{box-shadow:0 10px 30px rgba(0,0,0,.06)}
+  .stat{border-radius:20px;background:color-mix(in srgb,var(--bg2) 82%,transparent)}
+  input[type="text"],input[type="number"],select,textarea{background:var(--input-bg)}
+  .photo-drop{border-color:var(--badge-line);background:var(--soft)}
+  .chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--violet));color:var(--on-accent);border-color:transparent}
+  .piece-visual{background:radial-gradient(120% 120% at 50% 0%,var(--piece1) 0%,var(--piece2) 78%)}
+  .piece-cat{background:var(--cat-bg)}
+  .dot{border-color:var(--line)}
+  .sell-btn{background:var(--sell-bg);color:var(--sell-text);border-color:var(--sell-line)}
+  .score{background:var(--badge-bg);color:var(--soft-text);border-color:var(--badge-line)}
+  .score small{color:var(--soft-text)}
+  .prio-haute{background:var(--badge-bg);color:var(--soft-text)}
+  .prio-moyenne{background:var(--surface2);color:var(--violet)}
+  .vinted-note{background:var(--sell-bg);border-color:var(--sell-line);color:var(--sell-text)}
+  .copy-btn{background:var(--accent);color:var(--on-accent)}
+  .toast{background:var(--text);color:var(--bg);bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet-backdrop{background:rgba(35,15,35,.55)}
+
+  /* Sélecteur de styles */
+  .theme-box{margin-top:22px}
+  .theme-box h2{font-size:22px}
+  .theme-box p{color:var(--muted);margin:4px 0 12px;font-size:14px;line-height:1.5}
+  .theme-row{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .theme-row::-webkit-scrollbar{display:none}
+  .theme-card{flex:0 0 132px;scroll-snap-align:start;text-align:left;border:2px solid transparent;
+    border-radius:20px;padding:10px;background:var(--bg2);color:var(--text);
+    box-shadow:0 10px 26px rgba(0,0,0,.08);min-height:112px}
+  .theme-card[aria-pressed="true"]{border-color:var(--accent);transform:translateY(-2px)}
+  .theme-preview{height:48px;border-radius:14px;margin-bottom:9px;position:relative;overflow:hidden}
+  .theme-preview::after{content:"♡ ✦";position:absolute;right:8px;top:5px;color:rgba(255,255,255,.9);
+    font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+  .theme-card b{display:block;font-size:14px;line-height:1.25}
+  .theme-card span{display:block;color:var(--muted);font-size:11.5px;font-weight:700;margin-top:3px;line-height:1.35}
+  .palette{display:flex;gap:4px;margin-top:8px}
+  .palette i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);
+    box-shadow:0 1px 5px rgba(0,0,0,.18);display:block}
+  .tp-rose{background:linear-gradient(135deg,#fff0f6,#ffb7d1 55%,#e7548c)}
+  .tp-pastel{background:linear-gradient(135deg,#ffe4f1,#d9c2ff 52%,#bfe3ff)}
+  .tp-beige{background:linear-gradient(135deg,#fffaf0,#ead9bd 55%,#b07a45)}
+  .tp-noir{background:linear-gradient(135deg,#17142a,#5b21b6 58%,#db2777)}
+  .tp-ciel{background:linear-gradient(135deg,#ffffff,#a5dcff 55%,#ffc7e3)}
+
+  /* Onglets en bas, façon appli */
+  .tabs{position:fixed;top:auto;left:50%;transform:translateX(-50%);
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    height:72px;max-height:72px;align-items:stretch;
+    z-index:60;width:min(560px,calc(100vw - 20px));margin:0;padding:8px;
+    background:var(--nav);backdrop-filter:blur(16px) saturate(1.25);
+    border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 45px rgba(0,0,0,.20);
+    display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .tab{border:0;background:transparent;color:var(--muted);border-radius:19px;
+    padding:7px 3px 6px;font-weight:800;font-size:11.5px;height:54px;min-height:0;max-height:54px;white-space:nowrap;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .tab svg{width:22px;height:22px}
+  .tab[aria-selected="true"]{background:linear-gradient(135deg,var(--accent),var(--violet));
+    color:var(--on-accent);box-shadow:0 8px 20px rgba(0,0,0,.16)}
+  @media(max-width:560px){
+    .hero{padding:22px 16px 18px;border-radius:26px}
+    .stats{gap:8px}.stat{padding:12px 10px}.stat b{font-size:22px}
+    .theme-card{flex-basis:124px}
+  }
+
+
+  /* V4 Bordeaux, police simple */
+  *{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+  h1,h2,h3{font-weight:800!important;letter-spacing:-.02em!important}
+  h1 em{font-style:normal!important}
+  .hero::after,.theme-preview::after{content:none!important}
+  html[data-theme="bordeaux-blanc"]{
+    --bg:#3d0a14;--bg2:#ffffff;--surface:#f6ecee;--surface2:#ead7db;--line:#d8bcc2;
+    --text:#171114;--muted:#5f4a50;--faint:#7d656c;--accent:#6b1220;--accent-ink:#fff;
+    --violet:#6b1220;--amber:#8a5a00;--red:#a31621;--nav:rgba(255,255,255,.96);
+    --badge-bg:#ffffff;--badge-line:#d8bcc2;--soft:#f6ecee;--soft-line:#d8bcc2;--soft-text:#5c0f1d;
+    --piece1:#ffffff;--piece2:#efe0e3;--cat-bg:rgba(61,10,20,.88);
+    --sell-bg:#eef6ee;--sell-text:#245c2e;--sell-line:#c8dfc9;
+    --hero1:#5c0f1d;--hero2:#4a0e18;--hero3:#2e070f;--blob:#6b1220;--blob2:#2e070f;
+    --shadow:0 16px 40px rgba(0,0,0,.28);--input-bg:#fff;--on-accent:#fff;
+  }
+  html[data-theme="bordeaux-noir"]{
+    --bg:#0d0d0f;--bg2:#171719;--surface:#21181b;--surface2:#2c1c21;--line:#453038;
+    --text:#ffffff;--muted:#d6c8cc;--faint:#a9959b;--accent:#8a1c2e;--accent-ink:#fff;
+    --violet:#8a1c2e;--amber:#e0a458;--red:#ff7a7a;--nav:rgba(18,18,20,.96);
+    --badge-bg:#2c1c21;--badge-line:#5c2a35;--soft:#21181b;--soft-line:#453038;--soft-text:#fff;
+    --piece1:#2c1c21;--piece2:#171719;--cat-bg:rgba(0,0,0,.85);
+    --sell-bg:#17301d;--sell-text:#b9e7c0;--sell-line:#2c5c38;
+    --hero1:#5c0f1d;--hero2:#2e070f;--hero3:#0d0d0f;--blob:#5c0f1d;--blob2:#171719;
+    --shadow:0 16px 40px rgba(0,0,0,.45);--input-bg:#121214;--on-accent:#fff;
+  }
+  html[data-theme="bordeaux-clair"]{
+    --bg:#f7f2f3;--bg2:#ffffff;--surface:#f1e4e7;--surface2:#e6d2d7;--line:#d9c0c6;
+    --text:#111111;--muted:#55464b;--faint:#7a666d;--accent:#6b1220;--accent-ink:#fff;
+    --violet:#6b1220;--amber:#8a5a00;--red:#a31621;--nav:rgba(255,255,255,.96);
+    --badge-bg:#f1e4e7;--badge-line:#d9c0c6;--soft:#f7ecee;--soft-line:#d9c0c6;--soft-text:#5c0f1d;
+    --piece1:#fff;--piece2:#efe0e3;--cat-bg:rgba(61,10,20,.88);
+    --sell-bg:#eef6ee;--sell-text:#245c2e;--sell-line:#c8dfc9;
+    --hero1:#6b1220;--hero2:#5c0f1d;--hero3:#3d0a14;--blob:#e6d2d7;--blob2:#f1e4e7;
+    --shadow:0 14px 36px rgba(61,10,20,.16);--input-bg:#fff;--on-accent:#fff;
+  }
+  body{background:var(--bg)!important;color:var(--text)}
+  .hero{background:linear-gradient(135deg,var(--hero1),var(--hero2) 58%,var(--hero3))!important;color:#fff;border-color:rgba(255,255,255,.16)}
+  .hero h1,.hero h2,.hero .lede,.hero .theme-box p{color:#fff!important}
+  .hero .stat{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.22);color:#fff}
+  .hero .stat span{color:#f0dfe3}
+  .hero .btn-ghost{background:#fff;color:#111;border-color:#fff}
+  .hero .btn-primary{background:#fff;color:#5c0f1d}
+  .sim-badge{background:#fff!important;color:#5c0f1d!important;border-color:#fff!important}
+  .theme-card{background:#fff;color:#111}
+  .theme-card span{color:#55464b}
+  .theme-card[aria-pressed="true"]{border-color:#fff;outline:2px solid #111}
+  .tp-bordeaux-blanc{background:linear-gradient(135deg,#6b1220,#3d0a14 60%,#fff)}
+  .tp-bordeaux-noir{background:linear-gradient(135deg,#0d0d0f,#5c0f1d 62%,#8a1c2e)}
+  .tp-bordeaux-clair{background:linear-gradient(135deg,#fff,#f1e4e7 55%,#6b1220)}
+  .btn-primary,.chip[aria-pressed="true"],.copy-btn{background:var(--accent)!important;color:#fff!important}
+  .tab[aria-selected="true"]{background:var(--accent)!important;color:#fff!important}
+  .tabs{height:72px!important;max-height:72px!important;top:auto!important}
+  section h2,section{color:var(--text)}
+  /* texte blanc sur fond bordeaux hors cartes */
+  html[data-theme="bordeaux-blanc"] section>.sec-head h2,
+  html[data-theme="bordeaux-blanc"] section>.sec-head p{color:#fff!important}
+
+  /* V5 Closet — couleur exacte envoyée par Louis */
+  *{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+  html[data-theme="bordeaux-blanc"]{
+    --bg:#641E38;--accent:#641E38;--violet:#641E38;--soft-text:#641E38;
+    --hero1:#641E38;--hero2:#641E38;--hero3:#641E38;--blob:#641E38;--blob2:#641E38;
+    --cat-bg:rgba(100,30,56,.92);--text:#111111;--muted:#55464b;--faint:#75636a;
+  }
+  html[data-theme="bordeaux-noir"]{
+    --accent:#641E38;--violet:#641E38;--soft-text:#ffffff;
+    --hero1:#641E38;--hero2:#641E38;--hero3:#641E38;--blob:#641E38;--blob2:#111111;
+    --badge-line:#641E38;--soft-line:#641E38;
+  }
+  html[data-theme="bordeaux-clair"]{
+    --accent:#641E38;--violet:#641E38;--soft-text:#641E38;
+    --hero1:#641E38;--hero2:#641E38;--hero3:#641E38;--blob:#641E38;--blob2:#ffffff;
+    --cat-bg:rgba(100,30,56,.92);--text:#111111;
+  }
+  body{background:var(--bg)!important}
+  .hero{background:#641E38!important;color:#ffffff!important;border-color:rgba(255,255,255,.22)!important}
+  .hero h1,.hero h2,.hero .lede,.hero .theme-box p{color:#ffffff!important}
+  .hero .btn-primary{background:#ffffff!important;color:#641E38!important}
+  .hero .btn-ghost{background:#111111!important;color:#ffffff!important;border-color:#111111!important}
+  .sim-badge{background:#ffffff!important;color:#641E38!important;border-color:#ffffff!important}
+  .sim-badge i{background:#641E38!important}
+  .theme-card[aria-pressed="true"]{border-color:#ffffff!important;outline:3px solid #111111!important}
+  .tp-bordeaux-blanc{background:linear-gradient(135deg,#641E38,#641E38 62%,#ffffff)!important}
+  .tp-bordeaux-noir{background:linear-gradient(135deg,#111111,#641E38 65%,#ffffff)!important}
+  .tp-bordeaux-clair{background:linear-gradient(135deg,#ffffff,#ffffff 48%,#641E38)!important}
+  .btn-primary,.chip[aria-pressed="true"],.copy-btn{background:#641E38!important;color:#ffffff!important;border-color:#641E38!important}
+  .tab[aria-selected="true"]{background:#641E38!important;color:#ffffff!important}
+  .tabs{position:fixed!important;top:auto!important;height:72px!important;max-height:72px!important}
+  .tab{height:54px!important;max-height:54px!important}
+  html[data-theme="bordeaux-blanc"] section>.sec-head h2,
+  html[data-theme="bordeaux-blanc"] section>.sec-head p,
+  html[data-theme="bordeaux-noir"] section>.sec-head h2,
+  html[data-theme="bordeaux-noir"] section>.sec-head p{color:#ffffff!important}
+  html[data-theme="bordeaux-clair"] section>.sec-head h2,
+  html[data-theme="bordeaux-clair"] section>.sec-head p{color:#111111!important}
+
+  /* V6 Closet : fond unique bordeaux foncé, aucun sélecteur */
+  :root{--bg:#4A142A;--accent:#641E38;--violet:#641E38;--soft-text:#641E38;--hero1:#4A142A;--hero2:#4A142A;--hero3:#4A142A;--blob:#4A142A;--blob2:#4A142A}
+  html,body{background:#4A142A!important}
+  body{color:#ffffff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+  *{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+  .hero{background:#4A142A!important;color:#ffffff!important;border-color:rgba(255,255,255,.22)!important}
+  .hero h1,.hero h2,.hero .lede{color:#ffffff!important}
+  .hero .btn-primary{background:#ffffff!important;color:#4A142A!important;border-color:#ffffff!important}
+  .sim-badge{background:#ffffff!important;color:#4A142A!important;border-color:#ffffff!important}
+  .sim-badge i{background:#641E38!important}
+  section>.sec-head h2,section>.sec-head p{color:#ffffff!important}
+  .btn-primary,.chip[aria-pressed="true"],.copy-btn{background:#641E38!important;color:#ffffff!important;border-color:#641E38!important}
+  .tab[aria-selected="true"]{background:#641E38!important;color:#ffffff!important}
+  .tabs{position:fixed!important;top:auto!important;height:72px!important;max-height:72px!important}
+  .theme-box,.theme-row,.theme-card{display:none!important}
+
+  /* V7 reconnaissance + champs lisibles */
+  input[type="text"],input[type="number"],select,textarea{background:#ffffff!important;color:#111111!important;border:1px solid #d8bcc2!important}
+  input::placeholder,textarea::placeholder{color:#6b5a60!important;opacity:1!important}
+  select option{background:#ffffff;color:#111111}
+  .photo-drop{background:#f6ecee!important;color:#111111!important}
+  .photo-drop b,.photo-drop span{color:#111111!important}
+  .add-card label,.field label{color:#ffffff!important}
+  .add-card .hint{color:#e8d5da!important}
+  .ai-box{margin-top:14px;background:#ffffff;color:#111111;border-radius:16px;padding:16px;border:1px solid #d8bcc2}
+  .ai-box h3{margin:0 0 6px;font-size:17px}
+  .ai-box p{margin:0 0 12px;color:#55464b;font-size:13.5px;line-height:1.45}
+  .ai-status{font-weight:700;color:#641E38;margin:10px 0}
+  .candidate{border:1px solid #e2ccd2;border-radius:14px;padding:14px;margin-top:12px;background:#fff8f9}
+  .candidate h4{margin:0 0 6px;font-size:16px}
+  .candidate p{margin:3px 0;color:#333;font-size:13.5px}
+  .confidence{height:8px;background:#ead7db;border-radius:99px;overflow:hidden;margin:8px 0}
+  .confidence i{display:block;height:100%;background:#641E38}
+  .candidate-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .candidate-actions .btn{flex:1;min-width:140px}
+  .btn-dark{background:#111!important;color:#fff!important;border-color:#111!important}
+  .official-link{color:#641E38;font-weight:800}
+  .ref-badge{display:inline-block;background:#641E38;color:#fff;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:800}
+
+  /* V7 onglets opaques + toast vide invisible */
+  .tabs{background:#16060d!important;opacity:1!important;backdrop-filter:none!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 14px 34px rgba(0,0,0,.5)!important}
+  .tab{background:transparent!important;color:#ffffff!important;opacity:1!important}
+  .tab svg{color:#ffffff!important}
+  .tab[aria-selected="true"]{background:#641E38!important;color:#ffffff!important}
+  .toast{opacity:0!important;visibility:hidden!important;pointer-events:none!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;background:#111111!important;color:#ffffff!important}
+  .toast.show{opacity:1!important;visibility:visible!important}
+  .toast:empty{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="sim-badge"><i></i> Version test — tes pièces restent sur ton appareil</span>
+    <h1>Closet, tes <em>outfits carrés</em>.</h1>
+    <p class="lede">Photographie tes vêtements un par un, Closet range ta garde-robe, te propose des tenues avec ce que t'as déjà, te dit quoi acheter pour compléter, et prépare tes annonces Vinted quand t'en as marre d'une pièce.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" type="button" data-goto="dressing" data-focus-add>+ Ajouter une pièce</button>
+      <button class="btn btn-ghost" type="button" data-goto="outfits">Générer une tenue</button>
+    </div>
+    <div class="stats" aria-label="Résumé Closet">
+      <div class="stat"><b id="statPieces">0</b><span>pièces dans Closet</span></div>
+      <div class="stat"><b id="statOutfits">0</b><span>tenues possibles</span></div>
+      <div class="stat"><b id="statCats">0/6</b><span>catégories couvertes</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" aria-selected="true" data-tab="dressing" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a2 2 0 1 1 2-2"/><path d="M12 4v2L3.5 12.5A1.6 1.6 0 0 0 5 15h14a1.6 1.6 0 0 0 1.5-2.5L12 6"/></svg>
+      Closet</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="outfits" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.6L18 9l-4.3 1.4L12 15l-1.7-4.6L6 9l4.3-1.4z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+      Outfits</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="achats" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+      À acheter</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="tendances" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 2 5-6"/></svg>
+      Tendances</button>
+  </nav>
+
+  <!-- DRESSING -->
+  <section id="panel-dressing" role="tabpanel">
+    <div class="sec-head">
+      <div>
+        <h2>Ajoute tes fringues, une par une</h2>
+        <p>Photo, catégorie, couleur, style. Le reste du site se met à jour tout seul : tenues, achats conseillés, prix de revente.</p>
+      </div>
+    </div>
+
+    <form class="add-card" id="addForm">
+      <div class="add-grid">
+        <label class="photo-drop" id="photoDrop" for="photoInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>
+          <b>Photo du vêtement</b>
+          <span>Prendre une photo ou choisir dans la galerie</span>
+        </label>
+        <input class="hidden" type="file" id="photoInput" accept="image/*" capture="environment">
+        <div class="ai-box" id="aiBox">
+          <h3>Reconnaître l'article exact</h3>
+          <p>Après la photo, Closet cherchera la marque, le modèle et la référence exacte sur le site officiel. Ici, c'est une simulation avec des exemples : la vraie version demandera une IA vision + une recherche produits, et ta confirmation. Jamais garanti à 100 %.</p>
+          <button class="btn btn-primary" type="button" id="analyzeBtn">Analyser la photo</button>
+          <div class="ai-status" id="aiStatus" aria-live="polite"></div>
+          <div id="aiResults"></div>
+        </div>
+        <div class="fields">
+          <div class="field full">
+            <label for="fName">Nom de la pièce</label>
+            <input type="text" id="fName" placeholder="Ex : Sweat noir oversize" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="fCat">Catégorie</label>
+            <select id="fCat">
+              <option value="sweat">Sweat</option>
+              <option value="pull">Pull</option>
+              <option value="tshirt">T-shirt</option>
+              <option value="pantalon">Pantalon</option>
+              <option value="chaussures">Chaussures</option>
+              <option value="accessoire">Accessoire</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fColor">Couleur</label>
+            <select id="fColor">
+              <option>Noir</option><option>Blanc</option><option>Gris</option><option>Beige</option>
+              <option>Bleu</option><option>Vert</option><option>Rouge</option><option>Marron</option>
+              <option>Violet</option><option>Jaune</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fStyle">Style</label>
+            <select id="fStyle">
+              <option>Street</option><option>Minimal</option><option>Classique</option>
+              <option>Sport</option><option>Y2K</option><option>Workwear</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSize">Taille</label>
+            <input type="text" id="fSize" placeholder="M, L, 42…" maxlength="10">
+          </div>
+          <div class="field">
+            <label for="fBrand">Marque (optionnel)</label>
+            <input type="text" id="fBrand" placeholder="Ex : Nike, Zara…" maxlength="30">
+          </div>
+          <div class="field">
+            <label for="fRef">Référence exacte</label>
+            <input type="text" id="fRef" placeholder="Ex : BV2655-010" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="fState">État</label>
+            <select id="fState">
+              <option value="neuf">Neuf avec étiquette</option>
+              <option value="tres-bon" selected>Très bon état</option>
+              <option value="bon">Bon état</option>
+              <option value="correct">État correct</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Ajouter à Closet</button>
+        <button class="btn btn-ghost" type="button" id="demoBtn">Ajouter une pièce d'exemple</button>
+      </div>
+      <p class="hint">Version test : tes pièces et photos compressées sont sauvegardées sur cet appareil (localStorage). Rien n'est envoyé sur un serveur. Si tu changes de téléphone ou vides le navigateur, tu repars des exemples.</p>
+    </form>
+
+    <div class="sec-head">
+      <div>
+        <h2>Ton Closet</h2>
+        <p id="wardrobeCount"></p>
+      </div>
+    </div>
+    <div class="filters" id="filters" aria-label="Filtrer par catégorie"></div>
+    <div class="grid" id="wardrobe"></div>
+    <div class="empty hidden" id="wardrobeEmpty">Aucune pièce dans cette catégorie pour l'instant.<br>Ajoute-en une avec le formulaire au-dessus.</div>
+  </section>
+
+  <!-- OUTFITS -->
+  <section id="panel-outfits" role="tabpanel" class="hidden">
+    <div class="sec-head">
+      <div>
+        <h2>Tenues proposées</h2>
+        <p>Composées uniquement avec les pièces de ton Closet. Le score juge l'accord des couleurs et des styles.</p>
+      </div>
+      <button class="btn btn-primary" type="button" id="regenBtn">↻ &nbsp;D'autres tenues</button>
+    </div>
+    <div class="outfit-grid" id="outfits"></div>
+    <div class="empty hidden" id="outfitsEmpty">Il manque des pièces pour composer une tenue complète : il faut au moins un haut (sweat, pull ou t-shirt), un pantalon et une paire de chaussures.</div>
+  </section>
+
+  <!-- ACHATS -->
+  <section id="panel-achats" role="tabpanel" class="hidden">
+    <div class="sec-head">
+      <div>
+        <h2>Quoi acheter pour des outfits carrés</h2>
+        <p>Le site regarde ce qui manque dans ton Closet et te propose les pièces qui débloquent le plus de tenues. Prix = fourchettes d'exemple, simulation.</p>
+      </div>
+    </div>
+    <div class="shop-list" id="shopping"></div>
+  </section>
+
+  <!-- TENDANCES -->
+  <section id="panel-tendances" role="tabpanel" class="hidden">
+    <div class="two-col">
+      <div>
+        <div class="sec-head"><div>
+          <h2>Ton carnet de tendances</h2>
+          <p>Note ce que tu repères : une coupe, une couleur, un combo vu quelque part. Tes notes sont sauvegardées sur cet appareil.</p>
+        </div></div>
+        <form class="add-card" id="noteForm" style="margin-bottom:14px">
+          <div class="field">
+            <label for="noteText">Nouvelle note</label>
+            <textarea id="noteText" placeholder="Ex : Jean baggy + sweat court, ça rend mieux que le slim…" maxlength="280"></textarea>
+          </div>
+          <div class="fields" style="margin-top:10px">
+            <div class="field">
+              <label for="noteTag">Thème</label>
+              <select id="noteTag">
+                <option>Coupe</option><option>Couleur</option><option>Combo</option>
+                <option>Chaussures</option><option>À tester</option><option>À éviter</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end">
+              <button class="btn btn-primary" type="submit">Ajouter au carnet</button>
+            </div>
+          </div>
+        </form>
+        <div id="notes"></div>
+      </div>
+
+      <div>
+        <div class="sec-head"><div>
+          <h2>Actu tendances</h2>
+          <p>Exemples datés pour la simulation — dans la vraie version, ce fil serait alimenté par de vraies actus mode.</p>
+        </div></div>
+        <div id="actus"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Closet version test, séparée de Looksmax UP. Tes données restent sur ton appareil.
+    Vinted : pas de connexion directe — le site prépare le titre, le prix et la description, tu colles tout dans l'appli Vinted toi-même.
+  </footer>
+</div>
+
+<!-- VINTED SHEET -->
+<div class="sheet-backdrop" id="sheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sheetTitle">Vendre sur Vinted</h2>
+        <p class="hint" id="sheetPiece" style="margin-top:4px"></p>
+      </div>
+      <button class="close-x" type="button" id="sheetClose" aria-label="Fermer">✕</button>
+    </div>
+    <div class="vinted-note"><b>Pas de publication automatique :</b> Vinted ne permet pas de connecter ton compte ici. Le site prépare l'annonce complète, tu la copies et tu la colles dans l'appli Vinted avec ta photo. Ça prend 30 secondes.</div>
+
+    <div class="copy-block">
+      <div class="cb-head"><b>TITRE DE L'ANNONCE</b><button class="copy-btn" type="button" data-copy="vTitle">Copier</button></div>
+      <p id="vTitle"></p>
+    </div>
+    <div class="copy-block">
+      <div class="cb-head"><b>PRIX CONSEILLÉ</b><button class="copy-btn" type="button" data-copy="vPrice">Copier</button></div>
+      <div class="price-row">
+        <span class="big-price" id="vPrice"></span>
+        <label for="vPriceInput" style="font-size:13px">Ajuster (€)
+          <input type="number" id="vPriceInput" min="1" max="999" step="1" style="margin-top:5px">
+        </label>
+      </div>
+      <p class="hint" id="vPriceWhy"></p>
+    </div>
+    <div class="copy-block">
+      <div class="cb-head"><b>DESCRIPTION</b><button class="copy-btn" type="button" data-copy="vDesc">Copier</button></div>
+      <p id="vDesc"></p>
+    </div>
+    <button class="btn btn-primary" type="button" id="copyAllBtn" style="width:100%">Copier toute l'annonce</button>
+    <p class="hint">Astuce : mets ta photo de la pièce en première photo de l'annonce, fond uni, lumière du jour — c'est ce qui vend.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var COLORS = {
+    "Noir":"#26282c","Blanc":"#f0f0ee","Gris":"#8a8f98","Beige":"#d3bd97","Bleu":"#4a6fa5",
+    "Vert":"#4a7c59","Rouge":"#b03a3a","Marron":"#7a5230","Violet":"#7c6bd9","Jaune":"#e3c04a"
+  };
+  var NEUTRALS = ["Noir","Blanc","Gris","Beige","Marron"];
+  var CAT_LABEL = {sweat:"Sweat",pull:"Pull",tshirt:"T-shirt",pantalon:"Pantalon",chaussures:"Chaussures",accessoire:"Accessoire"};
+  var STATE_LABEL = {"neuf":"Neuf avec étiquette","tres-bon":"Très bon état","bon":"Bon état","correct":"État correct"};
+
+  function icon(cat, color){
+    var c = COLORS[color] || "#8a8f98";
+    var stroke = (color === "Blanc") ? "#9aa0ab" : "rgba(0,0,0,.35)";
+    var paths = {
+      sweat:'<path d="M35 14a15 11 0 0 1 30 0l16 8 7 20-13 5V84a4 4 0 0 1-4 4H29a4 4 0 0 1-4-4V47L12 42l7-20z"/><path d="M38 78h24v10H38z" fill="rgba(0,0,0,.18)"/>',
+      pull:'<path d="M36 12h28l17 9 7 20-13 5v38a4 4 0 0 1-4 4H29a4 4 0 0 1-4-4V46L12 41l7-20z"/><path d="M36 12a14 8 0 0 0 28 0" fill="none" stroke="'+stroke+'" stroke-width="3"/>',
+      tshirt:'<path d="M37 13a13 9 0 0 0 26 0l18 9-8 16-9-4v50a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V34l-9 4-8-16z"/>',
+      pantalon:'<path d="M30 10h40l4 74a4 4 0 0 1-4 4H60a4 4 0 0 1-4-3L50 42l-6 43a4 4 0 0 1-4 3H30a4 4 0 0 1-4-4z"/><path d="M30 20h40" stroke="'+stroke+'" stroke-width="3" fill="none"/>',
+      chaussures:'<path d="M8 66c14-2 24-8 32-18l8-10c3 8 8 12 16 15l24 6c4 1 6 3 6 7v8a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><path d="M8 74h86" stroke="'+stroke+'" stroke-width="3" fill="none"/>',
+      accessoire:'<path d="M22 62a28 22 0 0 1 56 0z"/><path d="M14 62h72a6 6 0 0 1-6 10H20a6 6 0 0 1-6-10z"/>'
+    };
+    return '<svg viewBox="0 0 100 100" fill="'+c+'" stroke="'+stroke+'" stroke-width="2" aria-hidden="true">'+(paths[cat]||paths.tshirt)+'</svg>';
+  }
+
+  var nextId = 100;
+  var pieces = [
+    {id:1,name:"Sweat à capuche noir oversize",cat:"sweat",color:"Noir",style:"Street",size:"L",brand:"",state:"tres-bon",photo:null},
+    {id:2,name:"Pull col rond gris chiné",cat:"pull",color:"Gris",style:"Minimal",size:"M",brand:"",state:"bon",photo:null},
+    {id:3,name:"T-shirt blanc heavy",cat:"tshirt",color:"Blanc",style:"Minimal",size:"M",brand:"",state:"tres-bon",photo:null},
+    {id:4,name:"T-shirt noir fitted",cat:"tshirt",color:"Noir",style:"Street",size:"M",brand:"",state:"bon",photo:null},
+    {id:5,name:"Sweat beige sans capuche",cat:"sweat",color:"Beige",style:"Classique",size:"L",brand:"",state:"tres-bon",photo:null},
+    {id:6,name:"Jean baggy bleu délavé",cat:"pantalon",color:"Bleu",style:"Street",size:"42",brand:"",state:"bon",photo:null},
+    {id:7,name:"Pantalon cargo noir",cat:"pantalon",color:"Noir",style:"Street",size:"M",brand:"",state:"tres-bon",photo:null},
+    {id:8,name:"Sneakers blanches basses",cat:"chaussures",color:"Blanc",style:"Minimal",size:"43",brand:"",state:"bon",photo:null},
+    {id:9,name:"Sneakers noires running",cat:"chaussures",color:"Noir",style:"Sport",size:"43",brand:"",state:"tres-bon",photo:null},
+    {id:10,name:"Casquette noire brodée",cat:"accessoire",color:"Noir",style:"Street",size:"Unique",brand:"",state:"tres-bon",photo:null}
+  ];
+
+  var notes = [
+    {text:"Baggy + sweat oversize + sneakers blanches : le combo qui marche à tous les coups en ce moment.",tag:"Combo",date:"29 déc. 2026"},
+    {text:"Le noir de la tête aux pieds, ça fait propre direct. Faut juste casser avec les chaussures blanches.",tag:"Couleur",date:"27 déc. 2026"},
+    {text:"À tester : pull gris rentré devant dans le cargo, manches retroussées.",tag:"À tester",date:"26 déc. 2026"}
+  ];
+
+  var actus = [
+    {date:"30 déc. 2026",title:"Le cargo large s'installe pour de bon",
+     body:"Poches plaquées, jambe qui tombe droit sur la sneaker : le pantalon cargo reste la pièce bas la plus portée de la saison, en noir et en kaki surtout.",
+     apply:"Avec ton Closet : cargo noir + sweat beige + sneakers blanches."},
+    {date:"29 déc. 2026",title:"Monochrome noir, l'uniforme propre",
+     body:"Haut noir, bas noir, et une seule pièce qui tranche. Le total look sombre continue de dominer les fits de rue, parce qu'il allonge la silhouette.",
+     apply:"Avec ton Closet : sweat noir + cargo noir + sneakers blanches pour casser."},
+    {date:"28 déc. 2026",title:"Les sneakers rétro basses remplacent les grosses chunky",
+     body:"Semelle fine, profil bas, cuir blanc ou daim : la sneaker inspirée des années 2000 prend la place des modèles très massifs.",
+     apply:"À acheter si t'as que des running : une paire basse blanche passe partout."},
+    {date:"27 déc. 2026",title:"Layering d'hiver : pull sur t-shirt blanc qui dépasse",
+     body:"Laisser dépasser 2 cm de t-shirt blanc sous un pull ou un sweat, c'est le détail qui rend une tenue basique travaillée.",
+     apply:"Avec ton Closet : t-shirt blanc heavy + pull gris + jean baggy."}
+  ];
+
+  var LS_KEY="closet-test-v1";
+  try{
+    var saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");
+    if(saved && Array.isArray(saved.pieces)){ pieces=saved.pieces; }
+    if(saved && Array.isArray(saved.notes)){ notes=saved.notes; }
+    nextId=pieces.reduce(function(m,x){return Math.max(m,x.id||0);},99)+1;
+  }catch(e){}
+  function saveCloset(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({pieces:pieces,notes:notes})); }
+    catch(e){ toast("Sauvegarde pleine sur l'appareil : supprime une pièce avec photo."); }
+  }
+  var filter = "tout";
+  var pendingPhoto = null;
+  var currentSell = null;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s||"").replace(/[&<>"']/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];}); }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+  /* ---------- Tabs ---------- */
+  function showTab(name){
+    var tabs = document.querySelectorAll(".tab");
+    for(var i=0;i<tabs.length;i++) tabs[i].setAttribute("aria-selected", tabs[i].dataset.tab===name ? "true":"false");
+    ["dressing","outfits","achats","tendances"].forEach(function(n){
+      $("panel-"+n).classList.toggle("hidden", n!==name);
+    });
+  }
+  document.querySelectorAll(".tab").forEach(function(tab){
+    tab.addEventListener("click", function(){ showTab(tab.dataset.tab); window.scrollTo({top:0,behavior:"smooth"}); });
+  });
+  document.querySelectorAll("[data-goto]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      showTab(btn.dataset.goto);
+      if(btn.hasAttribute("data-focus-add")){
+        $("panel-dressing").scrollIntoView({behavior:"smooth"});
+        setTimeout(function(){ $("fName").focus({preventScroll:true}); }, 350);
+      }
+    });
+  });
+
+  /* ---------- Stats ---------- */
+  function tops(){ return pieces.filter(function(p){ return ["sweat","pull","tshirt"].indexOf(p.cat)>=0; }); }
+  function bottoms(){ return pieces.filter(function(p){ return p.cat==="pantalon"; }); }
+  function shoes(){ return pieces.filter(function(p){ return p.cat==="chaussures"; }); }
+  function accessories(){ return pieces.filter(function(p){ return p.cat==="accessoire"; }); }
+
+  function renderStats(){
+    $("statPieces").textContent = pieces.length;
+    var combos = tops().length * bottoms().length * Math.max(shoes().length,0);
+    $("statOutfits").textContent = combos;
+    var cats = {};
+    pieces.forEach(function(p){ cats[p.cat]=1; });
+    $("statCats").textContent = Object.keys(cats).length + "/6";
+    $("wardrobeCount").textContent = pieces.length + " pièce" + (pieces.length>1?"s":"") +
+      " — touche « Vendre » sur une pièce pour préparer son annonce Vinted.";
+  }
+
+  /* ---------- Wardrobe ---------- */
+  function renderFilters(){
+    var cats = ["tout","sweat","pull","tshirt","pantalon","chaussures","accessoire"];
+    $("filters").innerHTML = cats.map(function(c){
+      var n = c==="tout" ? pieces.length : pieces.filter(function(p){return p.cat===c;}).length;
+      var label = c==="tout" ? "Tout" : CAT_LABEL[c];
+      return '<button type="button" class="chip" data-filter="'+c+'" aria-pressed="'+(filter===c)+'">'+label+' · '+n+'</button>';
+    }).join("");
+    document.querySelectorAll("[data-filter]").forEach(function(chip){
+      chip.addEventListener("click", function(){ filter = chip.dataset.filter; renderWardrobe(); });
+    });
+  }
+
+  function renderWardrobe(){
+    renderFilters(); renderStats();
+    var list = filter==="tout" ? pieces : pieces.filter(function(p){ return p.cat===filter; });
+    $("wardrobeEmpty").classList.toggle("hidden", list.length>0);
+    $("wardrobe").innerHTML = list.map(function(p){
+      var visual = p.photo
+        ? '<img src="'+p.photo+'" alt="Photo : '+esc(p.name)+'">'
+        : icon(p.cat, p.color);
+      return '<article class="piece">'
+        + '<div class="piece-visual">'+visual+'<span class="piece-cat">'+CAT_LABEL[p.cat]+'</span></div>'
+        + '<div class="piece-body">'
+        +   '<h3>'+esc(p.name)+'</h3>'
+        +   '<div class="meta"><span class="dot" style="background:'+(COLORS[p.color]||"#888")+'"></span>'+esc(p.color)
+        +     (p.size ? ' · Taille '+esc(p.size) : '')
+        +     '<span class="tag">'+esc(p.style)+'</span></div>'
+        +   '<div class="piece-actions">'
+        +     '<button type="button" class="sell-btn" data-sell="'+p.id+'">Vendre sur Vinted</button>'
+        +     '<button type="button" class="del-btn" data-del="'+p.id+'" aria-label="Retirer '+esc(p.name)+' de Closet">✕</button>'
+        +   '</div>'
+        + '</div></article>';
+    }).join("");
+    document.querySelectorAll("[data-sell]").forEach(function(b){
+      b.addEventListener("click", function(){ openSell(+b.dataset.sell); });
+    });
+    document.querySelectorAll("[data-del]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var p = pieces.filter(function(x){return x.id===+b.dataset.del;})[0];
+        pieces = pieces.filter(function(x){ return x.id!==+b.dataset.del; });
+        saveCloset(); renderAll();
+        toast((p?p.name:"Pièce") + " retirée de Closet.");
+      });
+    });
+  }
+
+  /* ---------- Add piece ---------- */
+  $("photoInput").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img0=new Image();
+      img0.onload=function(){
+        var max=800, scale=Math.min(1,max/Math.max(img0.width,img0.height));
+        var cv=document.createElement("canvas");
+        cv.width=Math.round(img0.width*scale); cv.height=Math.round(img0.height*scale);
+        cv.getContext("2d").drawImage(img0,0,0,cv.width,cv.height);
+        pendingPhoto=cv.toDataURL("image/jpeg",0.78);
+        showPending();
+      };
+      img0.onerror=function(){ pendingPhoto=reader.result; showPending(); };
+      img0.src=reader.result;
+      function showPending(){
+      var drop = $("photoDrop");
+      var old = drop.querySelector("img"); if(old) old.remove();
+      var img = document.createElement("img");
+      img.src = pendingPhoto; img.alt = "Aperçu de la photo du vêtement";
+      drop.appendChild(img);
+      toast("Photo ajoutée et compressée. Complète les infos et valide.");
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var cat = $("fCat").value, color = $("fColor").value;
+    var name = $("fName").value.trim() || (CAT_LABEL[cat] + " " + color.toLowerCase());
+    pieces.unshift({
+      id: nextId++, name: name, cat: cat, color: color, style: $("fStyle").value,
+      size: $("fSize").value.trim(), brand: $("fBrand").value.trim(), ref: $("fRef").value.trim(),
+      state: $("fState").value, photo: pendingPhoto
+    });
+    pendingPhoto = null;
+    $("photoInput").value = "";
+    var img = $("photoDrop").querySelector("img"); if(img) img.remove();
+    $("fName").value = ""; $("fSize").value = ""; $("fBrand").value = ""; $("fRef").value = "";
+    filter = "tout";
+    saveCloset(); renderAll();
+    toast("« " + name + " » ajouté à Closet. Tenues mises à jour.");
+    $("wardrobe").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  var demoPool = [
+    {name:"Pull col roulé noir",cat:"pull",color:"Noir",style:"Classique",size:"M",brand:"",state:"tres-bon",photo:null},
+    {name:"Jean droit noir",cat:"pantalon",color:"Noir",style:"Minimal",size:"42",brand:"",state:"bon",photo:null},
+    {name:"T-shirt vert délavé",cat:"tshirt",color:"Vert",style:"Y2K",size:"L",brand:"",state:"bon",photo:null},
+    {name:"Bonnet gris côtelé",cat:"accessoire",color:"Gris",style:"Street",size:"Unique",brand:"",state:"tres-bon",photo:null}
+  ];
+  var demoIdx = 0;
+  $("demoBtn").addEventListener("click", function(){
+    var d = demoPool[demoIdx % demoPool.length]; demoIdx++;
+    var copy = JSON.parse(JSON.stringify(d)); copy.id = nextId++;
+    pieces.unshift(copy);
+    filter = "tout"; saveCloset(); renderAll();
+    toast("Exemple ajouté : " + copy.name + ".");
+  });
+
+  /* ---------- Outfits ---------- */
+  function colorScore(a, b){
+    if(a===b) return 92;                                  // monochrome
+    if(NEUTRALS.indexOf(a)>=0 || NEUTRALS.indexOf(b)>=0) return 88;
+    var pairs = {"Bleu|Beige":90,"Bleu|Vert":62,"Rouge|Bleu":58,"Vert|Marron":84,"Violet|Gris":86};
+    return pairs[a+"|"+b] || pairs[b+"|"+a] || 66;
+  }
+  function outfitScore(top, bottom, shoe, acc){
+    var s = (colorScore(top.color,bottom.color) + colorScore(bottom.color,shoe.color) + colorScore(top.color,shoe.color)) / 3;
+    if(top.style===bottom.style) s += 4;
+    if(acc && NEUTRALS.indexOf(acc.color)>=0) s += 2;
+    return Math.min(98, Math.round(s));
+  }
+  function outfitName(top, bottom, shoe){
+    if(top.color==="Noir" && bottom.color==="Noir") return shoe.color==="Blanc" ? "Total noir, sneakers qui cassent" : "Total noir";
+    if(top.style==="Street" || bottom.style==="Street") return "Street propre";
+    if(top.style==="Minimal") return "Minimal carré";
+    if(top.style==="Classique") return "Classique net";
+    return "Fit du jour";
+  }
+  function whyLines(top, bottom, shoe, acc){
+    var lines = [];
+    if(top.color===bottom.color) lines.push("Monochrome " + top.color.toLowerCase() + " : silhouette allongée, zéro faute de goût.");
+    else if(NEUTRALS.indexOf(top.color)>=0) lines.push("Le haut " + top.color.toLowerCase() + " va avec tout, le bas fait le reste.");
+    else lines.push(top.color + " sur " + bottom.color.toLowerCase() + " : contraste maîtrisé.");
+    lines.push(shoe.color==="Blanc" ? "Sneakers blanches : ça éclaire le bas et ça finit propre."
+             : "Chaussures " + shoe.color.toLowerCase() + "s : raccord discret avec le reste.");
+    if(acc) lines.push("La touche finale : " + acc.name.toLowerCase() + ".");
+    if(top.cat==="tshirt") lines.push("Astuce : rentre le devant du t-shirt dans le pantalon, ça structure.");
+    if(top.cat==="sweat") lines.push("Astuce : manches légèrement retroussées, ça rend le sweat moins massif.");
+    return lines;
+  }
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+  function miniPiece(p){
+    var visual = p.photo ? '<img src="'+p.photo+'" alt="">' : icon(p.cat, p.color);
+    return '<div class="mini">'+visual+'<span title="'+esc(p.name)+'">'+esc(p.name)+'</span></div>';
+  }
+
+  function renderOutfits(){
+    var T=tops(), B=bottoms(), S=shoes(), A=accessories();
+    var ok = T.length && B.length && S.length;
+    $("outfitsEmpty").classList.toggle("hidden", !!ok);
+    if(!ok){ $("outfits").innerHTML=""; return; }
+    var combos = [];
+    T.forEach(function(t){ B.forEach(function(b){ S.forEach(function(s){
+      var acc = A.length ? A[Math.floor(Math.random()*A.length)] : null;
+      combos.push({top:t,bottom:b,shoe:s,acc:acc,score:outfitScore(t,b,s,acc)});
+    });});});
+    combos.sort(function(x,y){ return y.score-x.score; });
+    // Mélange léger parmi les meilleures pour que "D'autres tenues" change vraiment
+    var pool = shuffle(combos.slice(0, Math.min(combos.length, 9)));
+    var picked = [], usedTops = {};
+    pool.forEach(function(c){
+      if(picked.length<3 && !usedTops[c.top.id]){ picked.push(c); usedTops[c.top.id]=1; }
+    });
+    pool.forEach(function(c){ if(picked.length<3 && picked.indexOf(c)<0) picked.push(c); });
+    picked.sort(function(x,y){ return y.score-x.score; });
+
+    $("outfits").innerHTML = picked.map(function(c, i){
+      var parts = [c.top, c.bottom, c.shoe].concat(c.acc ? [c.acc] : []);
+      return '<article class="outfit">'
+        + '<div class="outfit-top"><div><h3>'+esc(outfitName(c.top,c.bottom,c.shoe))+'</h3>'
+        + '<div class="vibe">'+esc(c.top.style)+' · '+esc(c.top.color)+' / '+esc(c.bottom.color)+' / '+esc(c.shoe.color)+'</div></div>'
+        + '<div class="score">'+c.score+'<small>/ 100</small></div></div>'
+        + '<div class="outfit-pieces" style="grid-template-columns:repeat('+parts.length+',1fr)">'
+        + parts.map(miniPiece).join("") + '</div>'
+        + '<ul>' + whyLines(c.top,c.bottom,c.shoe,c.acc).map(function(l){return "<li>"+esc(l)+"</li>";}).join("") + '</ul>'
+        + '<button type="button" class="btn btn-ghost" data-wear="'+i+'">Je porte ça aujourd\'hui</button>'
+        + '</article>';
+    }).join("");
+    document.querySelectorAll("[data-wear]").forEach(function(b){
+      b.addEventListener("click", function(){
+        b.textContent = "✓ Tenue du jour validée";
+        toast("Carré. Tenue du jour validée.");
+      });
+    });
+  }
+  $("regenBtn").addEventListener("click", renderOutfits);
+
+  /* ---------- Shopping suggestions ---------- */
+  function renderShopping(){
+    var has = function(cat, color){
+      return pieces.some(function(p){ return p.cat===cat && (!color || p.color===color); });
+    };
+    var count = function(cat){ return pieces.filter(function(p){return p.cat===cat;}).length; };
+    var sugg = [];
+
+    if(!has("chaussures","Blanc")) sugg.push({cat:"chaussures",color:"Blanc",prio:"haute",
+      title:"Sneakers blanches basses",price:"45 – 90 €",
+      why:"La paire qui va avec 100 % de ton Closet. Sans elle, chaque tenue sombre reste lourde en bas.",
+      unlock:"Débloque toutes tes tenues"});
+    if(count("pantalon")<3) sugg.push({cat:"pantalon",color:"Noir",prio:"haute",
+      title:"Jean droit noir",price:"25 – 50 €",
+      why:"Tu n'as que " + count("pantalon") + " bas : c'est ce qui limite tes tenues. Un jean noir droit passe du street au propre.",
+      unlock:"+1 bas = +" + (tops().length*Math.max(shoes().length,1)) + " tenues"});
+    if(!has("pull","Noir")) sugg.push({cat:"pull",color:"Noir",prio:"moyenne",
+      title:"Pull col rond ou col roulé noir",price:"20 – 45 €",
+      why:"Le haut propre qui remplace le sweat quand tu veux être net sans te compliquer la vie.",
+      unlock:"Version propre de tes fits"});
+    if(!has("tshirt","Blanc")) sugg.push({cat:"tshirt",color:"Blanc",prio:"haute",
+      title:"T-shirt blanc heavy (col rond épais)",price:"12 – 25 €",
+      why:"Base de layering sous pull et sweat, et pièce solo l'été. Prends-le épais, sinon il fait cheap.",
+      unlock:"Base de toutes les couches"});
+    if(count("accessoire")<2) sugg.push({cat:"accessoire",color:"Gris",prio:"moyenne",
+      title:"Bonnet côtelé ou casquette unie",price:"10 – 20 €",
+      why:"Un accessoire neutre finit une tenue basique et te sauve les jours de cheveux en vrac.",
+      unlock:"La touche finale"});
+    if(!has("pantalon","Beige") && !has("pantalon","Gris")) sugg.push({cat:"pantalon",color:"Beige",prio:"moyenne",
+      title:"Pantalon beige ou gris clair",price:"25 – 45 €",
+      why:"Tous tes bas sont sombres ou en jean : un bas clair change complètement tes hauts noirs et gris.",
+      unlock:"Contraste nouveau"});
+    if(count("sweat")>=2 && count("pull")===0) sugg.push({cat:"pull",color:"Gris",prio:"moyenne",
+      title:"Pull gris chiné",price:"20 – 40 €",
+      why:"Que des sweats en haut = toujours le même registre. Un pull te donne l'option propre.",
+      unlock:"Registre propre débloqué"});
+    if(!sugg.length) sugg.push({cat:"accessoire",color:"Noir",prio:"moyenne",
+      title:"Closet complet, rien d'urgent",price:"0 €",
+      why:"Tu couvres toutes les bases. Si tu veux te faire plaisir, vise une pièce forte plutôt que des basiques en double.",
+      unlock:"Garde ton argent"});
+
+    $("shopping").innerHTML = sugg.map(function(s){
+      return '<article class="shop">'
+        + '<div class="shop-top"><div class="shop-icon">'+icon(s.cat,s.color)+'</div>'
+        + '<div><span class="prio prio-'+s.prio+'">Priorité '+s.prio+'</span>'
+        + '<h3 style="margin-top:5px">'+esc(s.title)+'</h3></div></div>'
+        + '<p>'+esc(s.why)+'</p>'
+        + '<div class="shop-foot"><span class="price">'+esc(s.price)+'</span>'
+        + '<span class="unlock">'+esc(s.unlock)+'</span></div>'
+        + '</article>';
+    }).join("");
+  }
+
+  /* ---------- Vinted ---------- */
+  var BASE_PRICE = {sweat:14,pull:13,tshirt:7,pantalon:15,chaussures:28,accessoire:6};
+  var STATE_MULT = {"neuf":1.5,"tres-bon":1,"bon":0.7,"correct":0.45};
+
+  function suggestedPrice(p){
+    var price = BASE_PRICE[p.cat] * (STATE_MULT[p.state] || 1);
+    if(p.brand) price *= 1.6;
+    return Math.max(3, Math.round(price));
+  }
+  function openSell(id){
+    var p = pieces.filter(function(x){return x.id===id;})[0];
+    if(!p) return;
+    currentSell = p;
+    var price = suggestedPrice(p);
+    $("sheetPiece").textContent = p.name + " · " + CAT_LABEL[p.cat] + " · " + p.color + (p.size ? " · Taille " + p.size : "");
+    $("vTitle").textContent = (p.brand ? p.brand + " — " : "") + p.name
+      + (p.size ? " — Taille " + p.size : "") + " — " + STATE_LABEL[p.state];
+    $("vPrice").textContent = price + " €";
+    $("vPriceInput").value = price;
+    $("vPriceWhy").textContent = "Base " + CAT_LABEL[p.cat].toLowerCase() + " " + BASE_PRICE[p.cat] + " €, ajustée pour l'état « "
+      + STATE_LABEL[p.state].toLowerCase() + " »" + (p.brand ? " et la marque " + p.brand : "")
+      + ". Astuce : affiche 2-3 € au-dessus, les acheteurs négocient presque toujours.";
+    $("vDesc").textContent =
+      p.name + (p.brand ? " (" + p.brand + ")" : "") + ".\n"
+      + "Taille : " + (p.size || "à préciser") + " · Couleur : " + p.color.toLowerCase() + " · Style : " + p.style.toLowerCase() + ".\n"
+      + "État : " + STATE_LABEL[p.state].toLowerCase() + ", porté avec soin, aucune tache ni trou.\n"
+      + "Je vends parce que je fais de la place dans mon Closet.\n"
+      + "Envoi rapide et soigné. N'hésite pas si tu as des questions !";
+    $("sheetBackdrop").classList.add("open");
+    $("sheetClose").focus();
+  }
+  function closeSell(){ $("sheetBackdrop").classList.remove("open"); }
+  $("sheetClose").addEventListener("click", closeSell);
+  $("sheetBackdrop").addEventListener("click", function(e){ if(e.target===this) closeSell(); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeSell(); });
+  $("vPriceInput").addEventListener("input", function(){
+    var v = parseInt(this.value, 10);
+    if(v>0) $("vPrice").textContent = v + " €";
+  });
+
+  function copyText(text, msg){
+    function done(){ toast(msg); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("Copie impossible ici, sélectionne le texte à la main."); }
+      ta.remove();
+    }
+  }
+  document.querySelectorAll("[data-copy]").forEach(function(b){
+    b.addEventListener("click", function(){
+      copyText($(b.dataset.copy).textContent.trim(), "Copié. Colle-le dans Vinted.");
+    });
+  });
+  $("copyAllBtn").addEventListener("click", function(){
+    var all = $("vTitle").textContent.trim() + "\n\nPrix : " + $("vPrice").textContent.trim()
+      + "\n\n" + $("vDesc").textContent.trim();
+    copyText(all, "Annonce complète copiée. Plus qu'à la coller dans Vinted.");
+  });
+
+  /* ---------- Notes + actus ---------- */
+  function renderNotes(){
+    $("notes").innerHTML = notes.map(function(n){
+      return '<div class="note-card"><p>'+esc(n.text)+'</p>'
+        + '<div class="meta"><span class="tag">'+esc(n.tag)+'</span><span>'+esc(n.date)+'</span></div></div>';
+    }).join("");
+  }
+  $("noteForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = $("noteText").value.trim();
+    if(!text){ toast("Écris ta note d'abord, chef."); return; }
+    notes.unshift({text:text, tag:$("noteTag").value, date:"Aujourd'hui"});
+    $("noteText").value = "";
+    saveCloset(); renderNotes();
+    toast("Note ajoutée au carnet.");
+  });
+  function renderActus(){
+    $("actus").innerHTML = actus.map(function(a){
+      return '<article class="actu-card"><time>'+esc(a.date)+' · exemple simulation</time>'
+        + '<h3>'+esc(a.title)+'</h3><p>'+esc(a.body)+'</p>'
+        + '<div class="apply"><b>Pour toi :</b> '+esc(a.apply)+'</div></article>';
+    }).join("");
+  }
+
+  function renderAll(){
+    renderWardrobe();
+    renderOutfits();
+    renderShopping();
+  }
+  renderAll();
+  renderNotes();
+  renderActus();
+})();
+
+  /* V7 reconnaissance simulée */
+  var aiCandidates=[
+    {brand:"Nike",name:"Sweat à capuche Nike Sportswear Club Fleece noir",cat:"sweat",color:"Noir",style:"Street",ref:"BV2654-010",price:"54,99 €",confidence:92,url:"https://www.nike.com/fr/"},
+    {brand:"Zara",name:"Sweat oversize noir Zara Man",cat:"sweat",color:"Noir",style:"Street",ref:"0761/402/800",price:"29,95 €",confidence:74,url:"https://www.zara.com/fr/"},
+    {brand:"Adidas",name:"Hoodie adidas Essentials 3-Stripes noir",cat:"sweat",color:"Noir",style:"Sport",ref:"GK9543",price:"45,00 €",confidence:68,url:"https://www.adidas.fr/"}
+  ];
+  function renderCandidates(){
+    var box=$("aiResults"); box.innerHTML="";
+    aiCandidates.forEach(function(c,i){
+      var d=document.createElement("div"); d.className="candidate";
+      d.innerHTML='<span class="ref-badge">Réf. '+c.ref+'</span><h4>'+c.brand+' — '+c.name+'</h4>'+
+      '<p>Modèle / référence exacte (exemple) : <b>'+c.ref+'</b></p>'+
+      '<p>Prix neuf indicatif : <b>'+c.price+'</b></p>'+
+      '<p>Confiance : <b>'+c.confidence+' %</b></p><div class="confidence"><i style="width:'+c.confidence+'%"></i></div>'+
+      '<p><a class="official-link" href="'+c.url+'" target="_blank" rel="noopener">Voir sur le site officiel '+c.brand+'</a></p>'+
+      '<div class="candidate-actions"><button class="btn btn-primary" type="button" data-ai-yes="'+i+'">C\'est celui-ci</button><button class="btn btn-dark" type="button" data-ai-no="'+i+'">Pas celui-ci</button></div>';
+      box.appendChild(d);
+    });
+    box.querySelectorAll("[data-ai-yes]").forEach(function(b){b.addEventListener("click",function(){
+      var c=aiCandidates[+b.dataset.aiYes];
+      $("fName").value=c.name; $("fCat").value=c.cat; $("fColor").value=c.color; $("fStyle").value=c.style; $("fBrand").value=c.brand; $("fRef").value=c.ref;
+      $("aiStatus").textContent="Article confirmé : champs remplis automatiquement. Vérifie la taille et l'état, puis ajoute à Closet.";
+      box.innerHTML="";
+    });});
+    box.querySelectorAll("[data-ai-no]").forEach(function(b){b.addEventListener("click",function(){
+      b.closest(".candidate").remove();
+      if(!box.children.length) $("aiStatus").textContent="Aucun candidat ne correspond. Remplis les champs à la main ou reprends une photo plus nette, logo et étiquette visibles.";
+    });});
+  }
+  var analyzeBtn=$("analyzeBtn");
+  if(analyzeBtn) analyzeBtn.addEventListener("click",function(){
+    $("aiResults").innerHTML="";
+    $("aiStatus").textContent="Analyse en cours… lecture du logo, de la coupe et des détails, puis recherche de la référence.";
+    analyzeBtn.disabled=true; analyzeBtn.textContent="Analyse…";
+    setTimeout(function(){
+      analyzeBtn.disabled=false; analyzeBtn.textContent="Analyser la photo";
+      $("aiStatus").textContent="3 articles possibles trouvés (exemples de simulation). Choisis le bon, Closet remplira les champs.";
+      renderCandidates();
+    },1400);
+  });
+</script>
+</body>
+</html>
